@@ -1,0 +1,37 @@
+# Tests the website (server.py). ci.yml tests the image and Kubernetes
+name: CI Website
+
+on:
+  push:
+    branches: [main, broken]
+  pull_request:
+
+jobs:
+  website-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        # server.py runs "docker run capacitance:1.0", so the image must exist on this VM
+        run: docker build -t capacitance:1.0 .
+
+      - name: Start the server and run the website tests
+        run: |
+          # Keep the exit code of test-web.sh when piping into tee
+          set -o pipefail
+          python3 server.py &
+          # Wait up to 10 seconds for the server to answer
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            curl -s http://localhost:8000 > /dev/null && break
+            sleep 1
+          done
+          sh test-web.sh | tee test-web-results.txt
+
+      - name: Upload test results
+        # Upload even when the tests fail
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-test-results
+          path: test-web-results.txt

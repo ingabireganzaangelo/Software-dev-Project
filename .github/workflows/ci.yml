@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main, broken]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Lints the Dockerfile. Only errors fail the pipeline; warnings are shown only
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          failure-threshold: error
+
+  build-and-test:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          # Keep the image on the VM so later steps can use it
+          load: true
+          tags: capacitance:1.0
+
+      - name: Run test script
+        run: |
+          chmod +x test.sh
+          ./test.sh capacitance:1.0 | tee test-results.txt
+
+      - name: Save image for the next job
+        # Jobs run on separate VMs, so the image has to be passed as a file
+        run: docker save capacitance:1.0 -o capacitance-image.tar
+
+      - name: Upload test results and image
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: |
+            test-results.txt
+            capacitance-image.tar
+
+  kubernetes-test:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-output
+
+      - name: Start minikube
+        uses: medyagh/setup-minikube@latest
+
+      - name: Load image into minikube
+        run: |
+          docker load -i capacitance-image.tar
+          minikube image load capacitance:1.0
+
+      - name: Run the good Job (must succeed)
+        run: |
+          kubectl apply -f Job.yaml
+          kubectl wait --for=condition=complete job/capacitance-job --timeout=60s
+          kubectl logs job/capacitance-job
+
+      - name: Run the bad Job (must fail)
+        run: |
+          kubectl apply -f Job-bad.yaml
+          # Passes only if the Job fails
+          kubectl wait --for=condition=failed job/capacitance-bad-job --timeout=60s
+          kubectl logs job/capacitance-bad-job || true
+
+      - name: Check the CronJob is created
+        run: |
+          kubectl apply -f CronJob.yaml
+          kubectl get cronjob capacitance-cron
+
+  publish:
+    needs: [build-and-test, kubernetes-test]
+    # Publish only from main
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/habits-lab-mmacedo/capacitance:1.0
+            ghcr.io/habits-lab-mmacedo/capacitance:latest
+            ghcr.io/habits-lab-mmacedo/capacitance:${{ github.sha }}

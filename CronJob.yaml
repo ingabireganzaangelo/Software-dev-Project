@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: capacitance-cron
+  labels:
+    app: capacitance
+spec:
+  # Every 10 minutes (cron format: minute hour day month weekday)
+  schedule: "*/10 * * * *"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+          - name: capacitance-application
+            # Built locally with: docker build -t capacitance:1.0 .
+            image: capacitance:1.0
+            imagePullPolicy: IfNotPresent
+            # R = 1000 ohms, C = 100 uF, V = 9 V, check at 0.05 s and 0.3 s
+            args: ["1000", "100", "9", "0.05", "0.3"]
