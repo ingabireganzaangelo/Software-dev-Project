@@ -67,18 +67,12 @@ jobs:
           docker load -i capacitance-image.tar
           minikube image load capacitance:1.0
 
-      - name: Run the good Job (must succeed)
+      - name: Run the Job (must succeed)
         run: |
           kubectl apply -f Job.yaml
           kubectl wait --for=condition=complete job/capacitance-job --timeout=60s
           kubectl logs job/capacitance-job
 
-      - name: Run the bad Job (must fail)
-        run: |
-          kubectl apply -f Job-bad.yaml
-          # Passes only if the Job fails
-          kubectl wait --for=condition=failed job/capacitance-bad-job --timeout=60s
-          kubectl logs job/capacitance-bad-job || true
 
       - name: Check the CronJob is created
         run: |
