@@ -5,7 +5,7 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse, parse_qs
 
-IMAGE = "expo:1.0"
+IMAGE = "capacitance:1.0"
 PORT = 8000
 HOST = os.environ.get("HOST", "localhost")
 
@@ -79,14 +79,14 @@ class Handler(BaseHTTPRequestHandler):
     def show_metrics(self):
         total = stats["ok_count"] + stats["error_count"]
         text = (
-            "# HELP expo_calculations_total Calculations done, by result.\n"
-            "# TYPE expo_calculations_total counter\n"
-            'expo_calculations_total{result="ok"} %d\n'
-            'expo_calculations_total{result="error"} %d\n'
-            "# HELP expo_calculation_seconds Time spent on one calculation.\n"
-            "# TYPE expo_calculation_seconds summary\n"
-            "expo_calculation_seconds_sum %f\n"
-            "expo_calculation_seconds_count %d\n"
+            "# HELP capacitance_calculations_total Calculations done, by result.\n"
+            "# TYPE capacitance_calculations_total counter\n"
+            'capacitance_calculations_total{result="ok"} %d\n'
+            'capacitance_calculations_total{result="error"} %d\n'
+            "# HELP capacitance_calculation_seconds Time spent on one calculation.\n"
+            "# TYPE capacitance_calculation_seconds summary\n"
+            "capacitance_calculation_seconds_sum %f\n"
+            "capacitance_calculation_seconds_count %d\n"
         ) % (stats["ok_count"], stats["error_count"], stats["seconds_total"], total)
 
         self.send_response(200)
