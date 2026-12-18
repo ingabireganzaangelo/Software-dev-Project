@@ -101,6 +101,6 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/habits-lab-mmacedo/capacitance:1.0
-            ghcr.io/habits-lab-mmacedo/capacitance:latest
-            ghcr.io/habits-lab-mmacedo/capacitance:${{ github.sha }}
+            ghcr.io/ingabireganzaangelo/capacitance:1.0
+            ghcr.io/ingabireganzaangelo/capacitance:latest
+            ghcr.io/ingabireganzaangelo/capacitance:${{ github.sha }}

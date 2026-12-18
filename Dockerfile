@@ -4,7 +4,7 @@ FROM gcc:14.2 AS build
 WORKDIR /app
 COPY Capacitance.c .
 
-# Compile the code into a program called expo.
+# Compile the code into a program called Capacitance.
 RUN gcc -static -o Capacitance Capacitance.c -lm
 
 FROM scratch
