@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RC Charge Calculator</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 500px;
+      margin: 60px auto;
+      padding: 0 20px;
+      color: #222;
+    }
+    h1 {
+      font-size: 24px;
+    }
+    label {
+      display: block;
+      margin-top: 15px;
+    }
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #result {
+      margin-top: 25px;
+      padding: 10px;
+      background: #f5f5f5;
+      font-family: monospace;
+      font-size: 14px;
+      white-space: pre;
+      overflow-x: auto;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>RC Charge Calculator</h1>
+  <p>Calculates how a capacitor charges through a resistor, using the C program in our Docker image.</p>
+
+  <!-- The inputs -->
+  <label>Resistance (ohms)
+    <input type="text" id="r" value="1000">
+  </label>
+
+  <label>Capacitance (uF)
+    <input type="text" id="c" value="100">
+  </label>
+
+  <label>Supply voltage (V)
+    <input type="text" id="v" value="9">
+  </label>
+
+  <label>Times to check in seconds (optional, separated by spaces)
+    <input type="text" id="times" value="0.05 0.3">
+  </label>
+
+  <button onclick="calculate()">Calculate</button>
+
+  <!-- The answer will be written here -->
+  <pre id="result"></pre>
+
+  <script>
+    // Runs when the button is clicked
+    function calculate() {
+      // 1. Read what the user typed
+      var params = new URLSearchParams({
+        r: document.getElementById("r").value,
+        c: document.getElementById("c").value,
+        v: document.getElementById("v").value,
+        times: document.getElementById("times").value
+      });
+
+      // 2. Ask our server to run the C program
+      fetch("/calculate?" + params.toString())
+        .then(function (response) { return response.json(); })
+        // {"ok": true, "output": "Time constant = 0.1 s\n..."}
+        .then(function (data) {
+          // 3. Show the program's output exactly as it was printed
+          var result = document.getElementById("result");
+          result.className = data.ok ? "" : "error";
+          result.textContent = data.output;
+        })
+        .catch(function () {
+          var result = document.getElementById("result");
+          result.className = "error";
+          result.textContent = "Could not reach the server.";
+        });
+    }
+  </script>
+</body>
+</html>
